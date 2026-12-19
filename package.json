@@ -1,0 +1,26 @@
+{
+  "name": "sitebrief-402",
+  "version": "1.0.0",
+  "description": "Zero-dependency Web & B2B Intelligence Engine with native x402 v2 Base USDC micropayments, MCP Server, Apify Actor, and n8n workflow kit.",
+  "type": "module",
+  "main": "src/server.mjs",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/e2e.test.mjs",
+    "demo": "node test/demo.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "x402",
+    "usdc",
+    "base",
+    "mcp",
+    "b2b-enrichment",
+    "domain-intelligence",
+    "web-markdown",
+    "apify"
+  ],
+  "license": "MIT"
+}

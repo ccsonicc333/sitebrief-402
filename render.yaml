@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: sitebrief-402
+    runtime: node
+    plan: free
+    buildCommand: "echo 'Zero-dependency Node 22 build'"
+    startCommand: "node src/server.mjs"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: X402_NETWORK
+        value: "eip155:8453"
+      - key: X402_ASSET
+        value: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+      - key: X402_FACILITATOR_URL
+        value: "https://facilitator.payai.network"
+      - key: X402_PAY_TO
+        value: "0x62bADf599C2ff65dEB55165178d716AF42b807B1"
+      - key: PUBLIC_BASE_URL
+        sync: false

@@ -1,0 +1,68 @@
+{
+  "name": "SiteBrief 402 — Zero-Apollo B2B Lead Enrichment Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "enrich-lead",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-in",
+      "name": "Webhook Trigger (Receive Domain)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SITEBRIEF_API_URL || 'http://localhost:8787' }}/v1/company-brief",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Preview-Token",
+              "value": "={{ $env.SITEBRIEF_PREVIEW_TOKEN || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: $json.body?.domain || $json.domain }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "http-enrich",
+      "name": "SiteBrief 402 Company Brief",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst techNames = (d.techStack || []).map(t => t.name);\nlet icpScore = 0;\nif (d.contacts?.keyPages?.pricing) icpScore += 25;\nif (d.contacts?.keyPages?.docs) icpScore += 20;\nif (d.contacts?.keyPages?.careers) icpScore += 15;\nif (d.domainHygiene?.mailProvider === 'Google Workspace' || d.domainHygiene?.mailProvider === 'Microsoft 365') icpScore += 15;\nif ((d.aiReadiness?.score || 0) >= 40) icpScore += 15;\nif (techNames.length >= 2) icpScore += 10;\n\nreturn [{\n  json: {\n    domain: d.domain,\n    companyName: d.company?.name,\n    description: d.company?.description,\n    icpScore,\n    icpTier: icpScore >= 70 ? 'HOT' : icpScore >= 40 ? 'WARM' : 'COLD',\n    mailProvider: d.domainHygiene?.mailProvider,\n    dmarcPolicy: d.domainHygiene?.dmarcPolicy,\n    securityGrade: d.domainHygiene?.securityHeadersGrade,\n    aiReadinessScore: d.aiReadiness?.score,\n    hasLlmsTxt: d.aiReadiness?.hasLlmsTxt,\n    techStack: techNames,\n    emails: d.contacts?.emails || [],\n    socials: d.contacts?.socials || {},\n    pricingUrl: d.contacts?.keyPages?.pricing || null,\n    careersUrl: d.contacts?.keyPages?.careers || null,\n    enrichedAt: d.fetchedAt\n  }\n}];"
+      },
+      "id": "code-score",
+      "name": "Compute B2B ICP Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger (Receive Domain)": {
+      "main": [[{ "node": "SiteBrief 402 Company Brief", "type": "main", "index": 0 }]]
+    },
+    "SiteBrief 402 Company Brief": {
+      "main": [[{ "node": "Compute B2B ICP Score", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
