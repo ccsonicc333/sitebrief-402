@@ -1,0 +1,8 @@
+FROM node:22-alpine
+LABEL org.opencontainers.image.source="https://github.com/ccsonicc333/sitebrief-402"
+LABEL org.opencontainers.image.description="Zero-dep B2B domain intelligence MCP: LLM Markdown, tech/DNS SaaS stack, TLS/DMARC & llms.txt"
+LABEL io.modelcontextprotocol.server.name="io.github.ccsonicc333/sitebrief-402"
+WORKDIR /app
+COPY package.json ./
+COPY src ./src
+CMD ["node", "src/mcp-stdio.mjs"]

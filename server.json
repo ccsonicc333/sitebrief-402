@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ccsonicc333/sitebrief-402",
+  "title": "SiteBrief 402",
+  "description": "Zero-dep B2B domain intelligence MCP: LLM Markdown, tech/DNS SaaS stack, TLS/DMARC & llms.txt",
+  "repository": {
+    "url": "https://github.com/ccsonicc333/sitebrief-402",
+    "source": "github"
+  },
+  "websiteUrl": "https://ccsonicc333.github.io/sitebrief-402/",
+  "version": "1.0.1",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/ccsonicc333/sitebrief-402-mcp:1.0.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
