@@ -1,0 +1,23 @@
+{
+  "title": "SiteBrief B2B Domain Enricher Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "domains": {
+      "title": "Company Domains",
+      "type": "array",
+      "description": "List of public company domains to enrich (e.g. stripe.com, linear.app).",
+      "editor": "stringList",
+      "prefill": ["stripe.com", "apify.com"]
+    },
+    "concurrency": {
+      "title": "Concurrency",
+      "type": "integer",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Number of domains to enrich in parallel."
+    }
+  },
+  "required": ["domains"]
+}

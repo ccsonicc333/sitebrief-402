@@ -1,0 +1,12 @@
+{
+  "actorSpecification": 1,
+  "name": "sitebrief-b2b-company-intel",
+  "title": "SiteBrief B2B Company & Tech-Stack Intelligence Enricher (Zero-Browser HTTP)",
+  "description": "Fast, zero-browser B2B domain enricher. Extracts company profile, 35+ tech-stack fingerprints, public emails & socials, key funnel URLs (pricing/docs/careers), SPF/DMARC/TLS security hygiene, and AI-readiness (llms.txt/robots.txt) in one ultra-low-cost HTTP call.",
+  "version": "1.0",
+  "meta": {
+    "templateId": "js-empty"
+  },
+  "input": "./input_schema.json",
+  "dockerfile": "./Dockerfile"
+}
