@@ -1,0 +1,24 @@
+# SiteBrief 402
+
+> Zero-dependency Node 22 Web & B2B Intelligence Engine with native x402 v2 (Base Mainnet USDC) micropayments and MCP Server (STDIO + HTTP JSON-RPC 2.0).
+
+## Links
+
+- Website: https://ccsonicc333.github.io/sitebrief-402/
+- GitHub Repository: https://github.com/ccsonicc333/sitebrief-402
+- Latest Release Kit: https://github.com/ccsonicc333/sitebrief-402/releases/latest
+- One-Click Render Deploy: https://render.com/deploy?repo=https://github.com/ccsonicc333/sitebrief-402
+- Glama MCP Servers Directory: https://glama.ai/mcp/servers
+- Glama MCP Inspector: https://glama.ai/mcp/inspector
+
+## Tools & x402 Endpoints
+
+- `company_brief` (`/v1/company-brief`, $0.02 USDC): All-in-one B2B company profile, 35+ tech-stack fingerprints, DNS TXT internal SaaS footprint, public emails/socials, funnel pages, AI-readiness (`llms.txt`), and domain security hygiene.
+- `web_markdown` (`/v1/web-markdown`, $0.005 USDC): Clean LLM-ready Markdown extraction with metadata, headings outline, and token estimate.
+- `domain_hygiene` (`/v1/domain-hygiene`, $0.01 USDC): DNS, RDAP, pinned TLS certificate validity, SPF/DMARC, mail provider, and HTTP security headers grade.
+
+## Payment Details
+
+- Protocol: x402 v2 (`eip155:8453`, Base Mainnet USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`)
+- Facilitator: https://facilitator.payai.network
+- Direct Base Mainnet USDC Address: `0x62bADf599C2ff65dEB55165178d716AF42b807B1`

@@ -94,6 +94,29 @@ PUBLIC_BASE_URL=https://your-domain.com \
 npm start
 ```
 
+### Use Locally as an MCP Server (Claude Desktop / Cursor)
+
+Add `sitebrief-402` to your MCP client config via STDIO (runs locally with zero external dependencies):
+
+```json
+{
+  "mcpServers": {
+    "sitebrief-402": {
+      "command": "node",
+      "args": ["/path/to/sitebrief-402/src/mcp-stdio.mjs"]
+    }
+  }
+}
+```
+
+### Try Online on Glama MCP Directory & Inspector
+
+You can explore MCP servers on the [Glama MCP Servers Directory](https://glama.ai/mcp/servers) and inspect or test MCP tool schemas online using the [Glama MCP Inspector](https://glama.ai/mcp/inspector):
+
+- Browse `company_brief`, `web_markdown`, and `domain_hygiene` tool schemas
+- Test MCP JSON-RPC calls interactively with [MCP Inspector](https://glama.ai/mcp/inspector)
+- Machine-readable summary available at [`docs/llms.txt`](https://ccsonicc333.github.io/sitebrief-402/llms.txt)
+
 ---
 
 ## Security & Production Hardening

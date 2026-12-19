@@ -406,3 +406,34 @@ test("MCP JSON-RPC initialize & tools/list work cleanly", async () => {
   const listJson = await listRes.json();
   assert.equal(listJson.result.tools.length, 3);
 });
+
+test("Local STDIO MCP Server responds cleanly to initialize & tools/list", async () => {
+  const mcpPath = path.resolve(__dirname, "../src/mcp-stdio.mjs");
+  const { spawn } = await import("node:child_process");
+  const child = spawn(process.execPath, [mcpPath], { stdio: ["pipe", "pipe", "pipe"] });
+
+  const lines = [];
+  const done = new Promise((resolve, reject) => {
+    let buf = "";
+    child.stdout.on("data", (chunk) => {
+      buf += chunk.toString("utf8");
+      const parts = buf.split("\n");
+      buf = parts.pop();
+      for (const p of parts) {
+        if (p.trim()) lines.push(JSON.parse(p));
+      }
+      if (lines.length >= 2) resolve();
+    });
+    child.on("error", reject);
+    setTimeout(() => reject(new Error("STDIO MCP timeout")), 5000);
+  });
+
+  child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }) + "\n");
+  child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
+  child.stdin.end();
+  await done;
+  child.kill();
+
+  assert.equal(lines[0].result.serverInfo.name, "sitebrief-402");
+  assert.equal(lines[1].result.tools.length, 3);
+});
