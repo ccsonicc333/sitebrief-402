@@ -1,4 +1,6 @@
 # SiteBrief 402
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ccsonicc333-sitebrief-402-8e820b5e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ccsonicc333-sitebrief-402-8e820b5e)
+
 
 [![CI](https://github.com/ccsonicc333/sitebrief-402/actions/workflows/ci.yml/badge.svg)](https://github.com/ccsonicc333/sitebrief-402/actions/workflows/ci.yml)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.ccsonicc333%2Fsitebrief--402-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ccsonicc333/sitebrief-402)
