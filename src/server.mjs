@@ -132,7 +132,48 @@ function sendJson(res, status, obj, extraHeaders = {}) {
   res.end(body);
 }
 
+const SAFE_HOST_RE = /^[a-zA-Z0-9.-]+(?::\d{1,5})?$/;
+
+function resolveRequestBaseUrl(req, cfg) {
+  if (cfg.hasExplicitPublicBaseUrl) {
+    return cfg.publicBaseUrl;
+  }
+  const rawHost = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "")
+    .split(",")[0]
+    .trim();
+  if (!rawHost || !SAFE_HOST_RE.test(rawHost)) {
+    return cfg.publicBaseUrl;
+  }
+  const rawProto = String(req.headers?.["x-forwarded-proto"] || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const proto = rawProto === "https" ? "https" : "http";
+  return `${proto}://${rawHost}`;
+}
+
 async function readJsonBody(req) {
+  if (req.body !== undefined) {
+    if (typeof req.body === "string") {
+      if (req.body.length > 64_000) throw new InputError("Request body too large");
+      if (!req.body.trim()) return {};
+      try {
+        const parsed = JSON.parse(req.body);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new InputError("JSON body must be an object");
+        }
+        return parsed;
+      } catch (err) {
+        if (err instanceof InputError) throw err;
+        throw new InputError("Invalid JSON request body");
+      }
+    }
+    if (req.body && typeof req.body === "object" && !Array.isArray(req.body)) {
+      if (JSON.stringify(req.body).length > 64_000) throw new InputError("Request body too large");
+      return req.body;
+    }
+    throw new InputError("JSON body must be an object");
+  }
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
@@ -153,6 +194,8 @@ async function readJsonBody(req) {
 
 export function resolveRuntimeConfig(overrides = {}) {
   const port = Number(overrides.port ?? process.env.PORT ?? 8787);
+  const host = String(overrides.host ?? process.env.HOST ?? "0.0.0.0");
+  const hasExplicitPublicBaseUrl = Boolean(overrides.publicBaseUrl || process.env.PUBLIC_BASE_URL);
   const publicBaseUrl = String(
     overrides.publicBaseUrl ?? process.env.PUBLIC_BASE_URL ?? `http://localhost:${port}`
   ).replace(/\/$/, "");
@@ -182,6 +225,8 @@ export function resolveRuntimeConfig(overrides = {}) {
 
   return {
     port,
+    host,
+    hasExplicitPublicBaseUrl,
     publicBaseUrl,
     payTo,
     facilitatorUrl,
@@ -193,10 +238,27 @@ export function resolveRuntimeConfig(overrides = {}) {
   };
 }
 
-export function createServer(overrides = {}) {
+export function createRequestHandler(overrides = {}) {
   const cfg = resolveRuntimeConfig(overrides);
 
-  function getCatalog() {
+  function buildSamplePayload(routePath, baseUrl) {
+    const r = cfg.routes[routePath];
+    if (!r) return null;
+    const slug = routePath.replace(/^\/v1\//, "");
+    return {
+      sample: true,
+      service: "sitebrief-402",
+      route: routePath,
+      paidEndpoint: `${baseUrl}${routePath}`,
+      sampleUrl: `${baseUrl}/v1/sample/${slug}`,
+      priceUsd: r.priceUsd,
+      amountAtomic: r.amountAtomic,
+      inputExample: r.inputExample,
+      ...r.outputExample,
+    };
+  }
+
+  function getCatalog(baseUrl) {
     return {
       name: "SiteBrief 402",
       version: "1.1.0",
@@ -211,6 +273,7 @@ export function createServer(overrides = {}) {
         payTo: cfg.configError ? null : cfg.payTo,
         facilitator: cfg.facilitatorUrl,
       },
+      sampleUrl: `${baseUrl}/v1/sample`,
       endpoints: Object.entries(cfg.routes).map(([path, r]) => ({
         path,
         methods: ["GET", "POST"],
@@ -220,8 +283,9 @@ export function createServer(overrides = {}) {
         description: r.description,
         tags: r.tags,
         inputExample: r.inputExample,
+        sampleUrl: `${baseUrl}/v1/sample/${path.replace(/^\/v1\//, "")}`,
       })),
-      mcpEndpoint: `${cfg.publicBaseUrl}/v1/mcp`,
+      mcpEndpoint: `${baseUrl}/v1/mcp`,
     };
   }
 
@@ -342,7 +406,7 @@ export function createServer(overrides = {}) {
     });
   }
 
-  return http.createServer(async (req, res) => {
+  return async function handleRequest(req, res) {
     if (req.method === "OPTIONS") {
       res.writeHead(204, {
         "Access-Control-Allow-Origin": "*",
@@ -352,9 +416,10 @@ export function createServer(overrides = {}) {
       return res.end();
     }
 
+    const baseUrl = resolveRequestBaseUrl(req, cfg);
     let reqUrl;
     try {
-      reqUrl = new URL(req.url || "/", cfg.publicBaseUrl);
+      reqUrl = new URL(req.url || "/", baseUrl);
     } catch {
       return sendJson(res, 400, { error: "Malformed request URL" });
     }
@@ -382,7 +447,51 @@ export function createServer(overrides = {}) {
       if (cfg.configError) {
         return sendJson(res, 503, { error: "Service misconfigured", details: cfg.configError });
       }
-      return sendJson(res, 200, getCatalog());
+      return sendJson(res, 200, getCatalog(baseUrl));
+    }
+
+    if (pathname === "/v1/sample" || pathname.startsWith("/v1/sample/")) {
+      if (req.method !== "GET") {
+        return sendJson(res, 405, { error: "Method Not Allowed (use GET)" }, { Allow: "GET" });
+      }
+      const cacheHeaders = { "Cache-Control": "public, max-age=300" };
+      if (pathname === "/v1/sample") {
+        const requestedRoute = reqUrl.searchParams.get("route");
+        if (requestedRoute) {
+          const normalized = requestedRoute.startsWith("/") ? requestedRoute : `/v1/${requestedRoute}`;
+          const single = buildSamplePayload(normalized, baseUrl);
+          if (!single) {
+            return sendJson(res, 404, {
+              error: `Unknown sample route: ${requestedRoute}`,
+              availableRoutes: Object.keys(cfg.routes),
+            });
+          }
+          return sendJson(res, 200, single, cacheHeaders);
+        }
+        const samples = Object.fromEntries(
+          Object.keys(cfg.routes).map((p) => [p, buildSamplePayload(p, baseUrl)])
+        );
+        return sendJson(
+          res,
+          200,
+          {
+            sample: true,
+            service: "sitebrief-402",
+            note: "Static unpaid output examples matching the live paid x402 v2 response schema.",
+            samples,
+          },
+          cacheHeaders
+        );
+      }
+      const slug = pathname.slice("/v1/sample/".length);
+      const single = buildSamplePayload(`/v1/${slug}`, baseUrl);
+      if (!single) {
+        return sendJson(res, 404, {
+          error: `Unknown sample endpoint: ${pathname}`,
+          availableSamples: Object.keys(cfg.routes).map((p) => `/v1/sample/${p.replace(/^\/v1\//, "")}`),
+        });
+      }
+      return sendJson(res, 200, single, cacheHeaders);
     }
 
     if (pathname === "/v1/mcp" && req.method === "POST") {
@@ -391,7 +500,7 @@ export function createServer(overrides = {}) {
 
     const route = cfg.routes[pathname];
     if (!route) {
-      return sendJson(res, 404, { error: "Not Found", catalog: `${cfg.publicBaseUrl}/` });
+      return sendJson(res, 404, { error: "Not Found", catalog: `${baseUrl}/` });
     }
     if (req.method !== "GET" && req.method !== "POST") {
       return sendJson(res, 405, { error: "Method Not Allowed (use GET or POST)" });
@@ -431,7 +540,7 @@ export function createServer(overrides = {}) {
     }
 
     const paymentRequiredPayload = buildPaymentRequiredPayload({
-      resourceUrl: `${cfg.publicBaseUrl}${pathname}`,
+      resourceUrl: `${baseUrl}${pathname}${reqUrl.search}`,
       serviceName: route.serviceName,
       description: route.description,
       tags: route.tags,
@@ -509,7 +618,11 @@ export function createServer(overrides = {}) {
     }
 
     return sendJson(res, 200, result, responseHeaders);
-  });
+  };
+}
+
+export function createServer(overrides = {}) {
+  return http.createServer(createRequestHandler(overrides));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -519,9 +632,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
   const server = createServer(cfg);
-  server.listen(cfg.port, () => {
+  server.listen(cfg.port, cfg.host, () => {
     console.log(
-      `SiteBrief 402 listening on ${cfg.publicBaseUrl} (network=${cfg.network}, asset=${cfg.asset}, payTo=${cfg.payTo})`
+      `SiteBrief 402 listening on http://${cfg.host}:${cfg.port} (public=${cfg.publicBaseUrl}, network=${cfg.network}, asset=${cfg.asset}, payTo=${cfg.payTo})`
     );
   });
 }
